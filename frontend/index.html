@@ -1,12 +1,326 @@
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Qingyuan Agent MVP</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Virtual Music Model - 虚拟音乐模型</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f;
+      --surface: #141420;
+      --primary: #6c5ce7;
+      --accent: #00d2ff;
+      --text: #e0e0f0;
+      --text-dim: #8080a0;
+      --danger: #ff6b6b;
+      --success: #00e676;
+      --warn: #ffb74d;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    #app {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    header {
+      text-align: center;
+      padding: 16px 0 8px;
+    }
+    header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header .subtitle {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    .status-bar {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-radius: 10px;
+      margin: 8px 0;
+      font-size: 11px;
+      flex-wrap: wrap;
+    }
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    .status-dot.off { background: var(--text-dim); }
+    .status-dot.warn { background: var(--warn); }
+
+    .viz-container {
+      width: 100%;
+      height: 120px;
+      background: var(--surface);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    #visualizer {
+      width: 100%;
+      height: 100%;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .preset-btn {
+      padding: 10px 6px;
+      border: 1px solid rgba(108, 92, 231, 0.3);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .preset-btn:active, .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .control-section {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 8px 0;
+    }
+    .control-section h3 {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+    .control-row label {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .control-row input[type="range"] {
+      flex: 1;
+      margin: 0 8px;
+      accent-color: var(--primary);
+      height: 4px;
+    }
+    .control-row .value {
+      font-size: 11px;
+      color: var(--accent);
+      min-width: 36px;
+      text-align: right;
+    }
+    .control-row select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid rgba(108, 92, 231, 0.3);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      flex: 1;
+      margin: 0 8px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex: 1;
+      min-width: 80px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+    .btn-primary:active { filter: brightness(1.2); }
+    .btn-accent {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .log-area {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 8px;
+      margin: 8px 0;
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 11px;
+      font-family: 'Courier New', monospace;
+      color: var(--text-dim);
+    }
+    .log-entry { padding: 2px 0; }
+    .log-entry .ts { color: var(--accent); }
+
+    .count-display {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 12px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .count-label {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 400px) {
+      #app { padding: 8px; }
+      .preset-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>Virtual Music Model</h1>
+      <div class="subtitle">混沌采样点 + 虚拟电 + 全新音乐模型</div>
+    </header>
+
+    <div class="status-bar">
+      <div class="status-item"><span class="status-dot" id="statusBackend"></span> 后端</div>
+      <div class="status-item"><span class="status-dot" id="statusAudio"></span> 音频</div>
+      <div class="status-item" id="statusCount">0 采样点</div>
+      <div class="status-item" id="statusWatts">0 W</div>
+    </div>
+
+    <div class="viz-container">
+      <canvas id="visualizer"></canvas>
+    </div>
+
+    <div class="count-display" id="pointCount">0</div>
+    <div class="count-label" style="text-align:center">已生成采样点</div>
+
+    <div class="control-section">
+      <h3>预设场景</h3>
+      <div class="preset-grid" id="presetGrid"></div>
+    </div>
+
+    <div class="control-section">
+      <h3>参数控制</h3>
+      <div class="control-row">
+        <label>混沌系统</label>
+        <select id="systemSelect">
+          <option value="lorenz">Lorenz 吸引子</option>
+          <option value="rossler">Rössler 吸引子</option>
+          <option value="aizawa">Aizawa 吸引子</option>
+          <option value="chen">Chen 吸引子</option>
+          <option value="halvorsen">Halvorsen 吸引子</option>
+          <option value="sprott">Sprott 吸引子</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <label>音阶</label>
+        <select id="scaleSelect">
+          <option value="pentatonic">五声音阶</option>
+          <option value="major">大调</option>
+          <option value="minor">小调</option>
+          <option value="dorian">多利亚</option>
+          <option value="phrygian">弗里吉亚</option>
+          <option value="lydian">利底亚</option>
+          <option value="mixolydian">混合利底亚</option>
+          <option value="locrian">洛克里亚</option>
+          <option value="harmonic_minor">和声小调</option>
+          <option value="whole_tone">全音阶</option>
+          <option value="japanese">日本音阶</option>
+          <option value="indian">印度音阶</option>
+          <option value="chromatic">半音阶</option>
+        </select>
+      </div>
+      <div class="control-row">
+        <label>强度</label>
+        <input type="range" id="intensity" min="10" max="200" value="100" />
+        <span class="value" id="intensityVal">1.0</span>
+      </div>
+      <div class="control-row">
+        <label>BPM</label>
+        <input type="range" id="bpm" min="20" max="300" value="120" />
+        <span class="value" id="bpmVal">120</span>
+      </div>
+      <div class="control-row">
+        <label>声部数</label>
+        <input type="range" id="voiceCount" min="1" max="16" value="4" />
+        <span class="value" id="voiceCountVal">4</span>
+      </div>
+      <div class="control-row">
+        <label>采样数(x1000)</label>
+        <input type="range" id="pointCountRange" min="1" max="1000" value="100" />
+        <span class="value" id="pointCountRangeVal">100K</span>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btnGenerate">生成音乐</button>
+      <button class="btn btn-accent" id="btnHybrid">混合生成</button>
+      <button class="btn btn-danger" id="btnStop">停止</button>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-accent" id="btnStream">亿级流式</button>
+    </div>
+
+    <div class="log-area" id="logArea">
+      <div class="log-entry"><span class="ts">[系统]</span> 就绪，等待生成指令...</div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/audio-engine.js"></script>
+  <script type="module" src="/src/visualizer.js"></script>
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
